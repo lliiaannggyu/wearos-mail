@@ -89,6 +89,8 @@ fun InboxScreen(
                 ScalingLazyColumn(
                     modifier = Modifier.fillMaxSize(),
                     state = listStates[page],
+                    // 三页共用同一套温和表冠参数，避免 OPPO 等设备一格滚到底。
+                    rotaryScrollableBehavior = rememberGentleRotaryBehavior(listStates[page]),
                 ) {
                     inboxPageContent(
                         vm = vm,

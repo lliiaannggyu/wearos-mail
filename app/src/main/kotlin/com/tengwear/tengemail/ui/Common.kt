@@ -225,6 +225,8 @@ fun WearScreen(
         ScalingLazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = listState,
+            // 统一接管表冠输入：缩放 + 单次限幅，避免个别手表「转一格就到底」。
+            rotaryScrollableBehavior = rememberGentleRotaryBehavior(listState),
             content = content,
         )
     }
