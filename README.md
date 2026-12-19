@@ -213,3 +213,7 @@ v1.0.0 在**不带 `com.google.android.wearable` 系统共享库**的设备上�
 `m3e-mail-wearos` 仓库里的 Flutter + M3E 版本是**方向错误的历史产物**：它是一个普通
 Flutter Android 壳，靠手写弧形列表和边距模拟手表，没有 AmbientMode、没有任何
 `androidx.wear` 依赖。本项目是独立重建的原生工程，不复用其任何代码。
+
+## 许可
+
+本项目以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）发布，详见 [LICENSE](LICENSE)。
