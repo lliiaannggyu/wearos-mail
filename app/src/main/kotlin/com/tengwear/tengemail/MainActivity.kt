@@ -1,5 +1,6 @@
 package com.tengwear.tengemail
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -24,11 +25,14 @@ import com.tengwear.tengemail.ui.WearMailApp
 class MainActivity : ComponentActivity() {
 
     private val ambientState = mutableStateOf(false)
+    private var mailVm: MailViewModel? = null
+    private var pendingVoice: VoiceMail.Request? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
         CrashLog.install(applicationContext)
+        pendingVoice = VoiceMail.parse(intent)
 
         if (DeviceSupport.ambientAvailable(this)) {
             // 双保险：即使共享库存在但版本不匹配（回调方法签名变化），
@@ -76,11 +80,21 @@ class MainActivity : ComponentActivity() {
                         ) as T
                 }
             )
+            mailVm = vm
+            pendingVoice?.let { vm.setVoiceRequest(it); pendingVoice = null }
             WearMailApp(
                 ambient = ambientState.value,
                 vm = vm,
                 onExit = { finish() },
             )
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val req = VoiceMail.parse(intent) ?: return
+        val vm = mailVm
+        if (vm == null) pendingVoice = req else vm.setVoiceRequest(req)
     }
 }

@@ -38,7 +38,9 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavHostState
 import com.tengwear.tengemail.DeviceSupport
 import com.tengwear.tengemail.EulaStore
 import com.tengwear.tengemail.MailViewModel
+import com.tengwear.tengemail.VoiceMail
 import com.tengwear.tengemail.mail.MailAccount
+import com.tengwear.tengemail.mail.MailFilter
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import java.text.SimpleDateFormat
@@ -55,6 +57,7 @@ fun WearMailApp(ambient: Boolean, vm: MailViewModel, onExit: () -> Unit) {
     // 设置页选的种子色 → 官方色阶 → 全局主题，改动即时生效并跨启动保持。
     val seed by vm.seedColor.collectAsState()
     val palette = remember(seed) { MailPalette(seed) }
+    val voice by vm.voiceRequest.collectAsState()
 
     CompositionLocalProvider(LocalMailPalette provides palette) {
         // 全局低饱和暗色主题：primary 跟随用户自定义种子色
@@ -90,6 +93,7 @@ fun WearMailApp(ambient: Boolean, vm: MailViewModel, onExit: () -> Unit) {
                 val navHostState: SwipeDismissableNavHostState =
                     rememberSwipeDismissableNavHostState(swipeState)
                 AccountWatcher(account, nav)
+                VoiceMailRouter(voice, vm, nav)
                 SwipeDismissableNavHost(
                     navController = nav,
                     startDestination = startDestination,
@@ -100,6 +104,7 @@ fun WearMailApp(ambient: Boolean, vm: MailViewModel, onExit: () -> Unit) {
             } else {
                 val nav: NavHostController = rememberNavController()
                 AccountWatcher(account, nav)
+                VoiceMailRouter(voice, vm, nav)
                 NavHost(
                     navController = nav,
                     startDestination = startDestination,
@@ -120,6 +125,54 @@ private fun AccountWatcher(account: MailAccount?, nav: NavHostController) {
                 popUpTo(0) { inclusive = true }
             }
         }
+    }
+}
+
+/**
+ * 消费外部语音助手请求：协议已同意且非微光时才组合本组件，
+ * 因此首次启动的 Eula 门禁不会被绕过；请求消费后即置空，避免重复跳转。
+ */
+@Composable
+private fun VoiceMailRouter(
+    req: VoiceMail.Request?,
+    vm: MailViewModel,
+    nav: NavHostController,
+) {
+    LaunchedEffect(req?.nonce) {
+        val r = req ?: return@LaunchedEffect
+        runCatching {
+            when (r.mode) {
+                VoiceMail.MODE_COMPOSE -> {
+                    vm.prepareDraft(r.to, r.subject, r.body)
+                    nav.navigate("compose") { launchSingleTop = true }
+                }
+                VoiceMail.MODE_SEARCH -> {
+                    vm.setFilter(MailFilter.ALL)
+                    vm.setQuery(r.query)
+                    nav.navigate("search") { launchSingleTop = true }
+                }
+                VoiceMail.MODE_UNREAD -> {
+                    vm.requestInboxPage(1)
+                    nav.navigate("inbox") { launchSingleTop = true }
+                }
+                VoiceMail.MODE_INBOX -> {
+                    vm.requestInboxPage(0)
+                    nav.navigate("inbox") { launchSingleTop = true }
+                }
+                VoiceMail.MODE_LATEST -> {
+                    val list = vm.emails.value
+                    val target = list.firstOrNull { !it.isRead } ?: list.firstOrNull()
+                    if (target != null) {
+                        vm.open(target.uid)
+                        nav.navigate("detail/${target.uid}") { launchSingleTop = true }
+                    } else {
+                        vm.requestInboxPage(0)
+                        nav.navigate("inbox") { launchSingleTop = true }
+                    }
+                }
+            }
+        }
+        vm.consumeVoiceRequest()
     }
 }
 

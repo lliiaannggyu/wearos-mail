@@ -53,6 +53,11 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 外部语音助手（TengBixby）发起「发/查/看邮件」：预填并跳转对应页面 -->
+            <intent-filter>
+                <action android:name="com.tengwear.tengemail.action.VOICE_MAIL" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
         </activity>
     </application>
 </manifest>

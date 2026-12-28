@@ -22,7 +22,7 @@ fun ComposeScreen(vm: MailViewModel, nav: NavHostController) {
 
     var to by remember { mutableStateOf(vm.draftTo.value) }
     var subject by remember { mutableStateOf(vm.draftSubject.value) }
-    var body by remember { mutableStateOf("") }
+    var body by remember { mutableStateOf(vm.draftBody.value) }
     var status by remember { mutableStateOf<String?>(null) }
 
     WearScreen(listState) {

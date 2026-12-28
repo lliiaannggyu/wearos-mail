@@ -6,6 +6,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -53,6 +54,11 @@ fun InboxScreen(
     swipeToDismissBoxState: SwipeToDismissBoxState? = null,
 ) {
     val pagerState = rememberPagerState(pageCount = { INBOX_PAGES.size })
+    val pageRequest by vm.inboxPageRequest.collectAsState()
+    LaunchedEffect(pageRequest?.nonce) {
+        val target = pageRequest?.page ?: return@LaunchedEffect
+        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
+    }
     val pageIndicatorState = remember(pagerState) { InboxPageIndicatorState(pagerState) }
 
     // 三页各自独立的列表状态，切换页面时滚动位置互不干扰

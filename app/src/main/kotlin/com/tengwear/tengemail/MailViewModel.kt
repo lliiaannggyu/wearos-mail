@@ -69,6 +69,19 @@ class MailViewModel(
     private val _draftSubject = MutableStateFlow("")
     val draftSubject: StateFlow<String> = _draftSubject.asStateFlow()
 
+    private val _draftBody = MutableStateFlow("")
+    val draftBody: StateFlow<String> = _draftBody.asStateFlow()
+
+    /** 外部语音助手请求；由 WearMailApp 消费后置空。 */
+    private val _voiceRequest = MutableStateFlow<VoiceMail.Request?>(null)
+    val voiceRequest: StateFlow<VoiceMail.Request?> = _voiceRequest.asStateFlow()
+
+    /** 收件箱目标页请求（0 全部 / 1 未读 / 2 星标），带 nonce 保证重复指令也生效。 */
+    data class InboxPageRequest(val page: Int, val nonce: Long = System.nanoTime())
+
+    private val _inboxPageRequest = MutableStateFlow<InboxPageRequest?>(null)
+    val inboxPageRequest: StateFlow<InboxPageRequest?> = _inboxPageRequest.asStateFlow()
+
     /** 每个账号的收件箱内存缓存：切换账号时先秒显缓存，再后台刷新。 */
     private val mailCache = mutableMapOf<String, List<Email>>()
 
@@ -198,9 +211,25 @@ class MailViewModel(
     fun setFilter(f: MailFilter) { _filter.value = f }
     fun setQuery(q: String) { _query.value = q }
 
+    fun setVoiceRequest(r: VoiceMail.Request?) { _voiceRequest.value = r }
+    fun consumeVoiceRequest() { _voiceRequest.value = null }
+    fun requestInboxPage(page: Int) {
+        _inboxPageRequest.value = InboxPageRequest(page.coerceIn(0, 2))
+    }
+
+    /** 语音助手预填写邮件：进入写邮件页后由用户确认发送。 */
+    fun prepareDraft(to: String, subject: String, body: String) {
+        _draftTo.value = to.trim()
+        _draftSubject.value = subject.trim()
+        _draftBody.value = body
+        _current.value = null
+        _error.value = null
+    }
+
     fun startCompose() {
         _draftTo.value = ""
         _draftSubject.value = ""
+        _draftBody.value = ""
     }
 
     fun startReply(e: Email) {
